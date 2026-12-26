@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""fake-vx — SHIM of the documented Virtax vx CLI, for ForkRace tests/demo.
+
+This is NOT Virtax. It implements only the documented command shapes:
+
+  vx machine capture <mch> --name X                     -> pnt_
+  vx point wait <pnt>
+  vx disk copy <dsk> --name X                           -> dsk_
+  vx machine create <dsk> --point <pnt> --name X --net eth0=<net> -> mch_
+  vx machine exec <mch> -- cmd...
+  vx network create --name X                            -> net_
+
+Plus one SHIM-ONLY extension so ForkRace's cleanup path can be proven:
+  vx machine delete <mch>     (shim-only; not a documented vx command)
+  vx disk delete <dsk>        (shim-only; not a documented vx command)
+
+State lives in $FAKE_VX_STATE (default ./.fake-vx-state.json). IDs are
+deterministic: a persisted counter per kind, e.g. pnt_000001.
+`machine exec` runs the command locally with the shell so demo strategies
+like `sh -c 'echo score=67'` produce real stdout/exit codes — locally.
+Failure injection for tests: capturing mch_fail*, copying a disk whose
+--name contains 'explode', or creating from dsk_fail* exits non-zero.
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+PREFIX = "fake-vx (SHIM)"
+
+
+def state_path() -> Path:
+    return Path(os.environ.get("FAKE_VX_STATE", ".fake-vx-state.json"))
+
+
+def load_state() -> dict:
+    p = state_path()
+    if p.exists():
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            pass
+    return {"counters": {}, "points": {}, "disks": {}, "machines": {}, "networks": {}}
+
+
+def save_state(state: dict) -> None:
+    p = state_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+
+
+def next_id(state: dict, kind: str) -> str:
+    n = int(state["counters"].get(kind, 0)) + 1
+    state["counters"][kind] = n
+    return f"{kind}_{n:06d}"
+
+
+def opt(args: list[str], flag: str) -> str:
+    if flag in args:
+        i = args.index(flag)
+        if i + 1 < len(args):
+            return args[i + 1]
+    return ""
+
+
+def fail(msg: str) -> int:
+    print(f"{PREFIX}: error: {msg}", file=sys.stderr)
+    return 1
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 2:
+        return fail("usage: fake-vx <machine|point|disk|network> <verb> ... (SHIM)")
+    group, verb, rest = argv[0], argv[1], argv[2:]
+    state = load_state()
+
+    if group == "machine" and verb == "capture":
+        if not rest:
+            return fail("machine capture needs <mch>")
+        src, name = rest[0], opt(rest, "--name") or "point"
+        if src.startswith("mch_fail"):
+            return fail(f"capture of {src} failed (shim failure injection)")
+        pid = next_id(state, "pnt")
+        state["points"][pid] = {"name": name, "from": src, "ready": True}
+        save_state(state)
+        print(f"{PREFIX}: captured point {pid} from {src} name={name}")
+        return 0
+
+    if group == "point" and verb == "wait":
+        if not rest:
+            return fail("point wait needs <pnt>")
+        pid = rest[0]
+        if pid not in state["points"]:
+            return fail(f"unknown point {pid}")
+        print(f"{PREFIX}: point {pid} ready")
+        return 0
+
+    if group == "disk" and verb == "copy":
+        if not rest:
+            return fail("disk copy needs <dsk>")
+        src, name = rest[0], opt(rest, "--name") or "copy"
+        if "explode" in name or src.startswith("dsk_fail"):
+            return fail(f"disk copy {name} failed (shim failure injection)")
+        did = next_id(state, "dsk")
+        state["disks"][did] = {"name": name, "from": src}
+        save_state(state)
+        print(f"{PREFIX}: copied disk {did} from {src} name={name}")
+        return 0
+
+    if group == "network" and verb == "create":
+        name = opt(rest, "--name") or "net"
+        nid = next_id(state, "net")
+        state["networks"][nid] = {"name": name}
+        save_state(state)
+        print(f"{PREFIX}: created network {nid} name={name}")
+        return 0
+
+    if group == "machine" and verb == "create":
+        if not rest:
+            return fail("machine create needs <dsk>")
+        disk = rest[0]
+        point = opt(rest, "--point")
+        name = opt(rest, "--name") or "fork"
+        net = opt(rest, "--net")
+        if not point:
+            return fail("machine create needs --point <pnt>")
+        if point not in state["points"]:
+            return fail(f"unknown point {point}")
+        if disk not in state["disks"] and not disk.startswith("dsk_demo"):
+            # Copies made by this shim are tracked; demo base disks are allowed
+            # only as copy sources, so an untracked disk here is an error.
+            return fail(f"unknown disk {disk}")
+        if net and not net.startswith("eth0=net_"):
+            return fail(f"--net must look like eth0=<net> (got {net!r})")
+        mid = next_id(state, "mch")
+        state["machines"][mid] = {"name": name, "disk": disk, "point": point, "net": net}
+        save_state(state)
+        print(f"{PREFIX}: created machine {mid} name={name} point={point} {net}")
+        return 0
+
+    if group == "machine" and verb == "exec":
+        if not rest or "--" not in rest:
+            return fail("machine exec needs <mch> -- cmd...")
+        mid = rest[0]
+        cmd = rest[rest.index("--") + 1:]
+        if mid not in state["machines"]:
+            return fail(f"unknown machine {mid}")
+        if not cmd:
+            return fail("machine exec needs a command after --")
+        print(f"{PREFIX}: exec on {mid}: {' '.join(cmd)}")
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        sys.stdout.write(proc.stdout)
+        sys.stderr.write(proc.stderr)
+        return proc.returncode
+
+    # Shim-only extensions (NOT documented vx commands).
+    if group == "machine" and verb == "delete":
+        if not rest:
+            return fail("machine delete needs <mch> (shim-only)")
+        mid = rest[0]
+        state["machines"].pop(mid, None)
+        save_state(state)
+        print(f"{PREFIX}: deleted machine {mid} (shim-only command)")
+        return 0
+
+    if group == "disk" and verb == "delete":
+        if not rest:
+            return fail("disk delete needs <dsk> (shim-only)")
+        did = rest[0]
+        state["disks"].pop(did, None)
+        save_state(state)
+        print(f"{PREFIX}: deleted disk {did} (shim-only command)")
+        return 0
+
+    return fail(f"unknown command: {group} {verb} (SHIM implements documented shapes only)")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

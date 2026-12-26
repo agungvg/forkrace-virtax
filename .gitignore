@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+race-report.json
+.fake-vx-state.json
