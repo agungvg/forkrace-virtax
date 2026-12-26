@@ -45,7 +45,8 @@ same code on a READY host with a real `vx` binary.
 
 ## Links (fill in at publish time)
 
-- Public repo: _TBD — publish this folder, then paste URL_
+- Public repo: https://github.com/agungvg/forkrace-virtax
+- Live demo (simulation): https://agungvg.github.io/forkrace-virtax/
 - Demo video (≤ 3 min): _TBD — upload `demo.mp4` (52s) or narrated cut per
   `DEMO-SCRIPT.md`, then paste URL_
 - Web simulation: `web/index.html` in repo (host anywhere static, optional)
