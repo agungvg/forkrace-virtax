@@ -1,0 +1,72 @@
+{
+  "tool": "forkrace",
+  "version": "1.0.0",
+  "mode": "shim",
+  "honesty": "fake-vx shim run \u2014 NOT a live Virtax result",
+  "base_machine": "mch_demo_base",
+  "disk": "dsk_demo_base",
+  "point": "pnt_000001",
+  "network": "net_000001",
+  "forks": [
+    {
+      "name": "cautious",
+      "command": "sh -c 'echo tuning=cautious; echo score=41'",
+      "disk_copy": "dsk_000001",
+      "machine": "mch_000001",
+      "exit_code": 0,
+      "score": 41.0,
+      "duration_seconds": 0.184,
+      "stdout_tail": "fake-vx (SHIM): exec on mch_000001: sh -c echo tuning=cautious; echo score=41\ntuning=cautious\nscore=41\n",
+      "error": ""
+    },
+    {
+      "name": "balanced",
+      "command": "sh -c 'echo tuning=balanced; echo score=67'",
+      "disk_copy": "dsk_000002",
+      "machine": "mch_000002",
+      "exit_code": 0,
+      "score": 67.0,
+      "duration_seconds": 0.238,
+      "stdout_tail": "fake-vx (SHIM): exec on mch_000002: sh -c echo tuning=balanced; echo score=67\ntuning=balanced\nscore=67\n",
+      "error": ""
+    },
+    {
+      "name": "aggressive",
+      "command": "sh -c 'echo tuning=aggressive; echo score=58'",
+      "disk_copy": "dsk_000003",
+      "machine": "mch_000003",
+      "exit_code": 0,
+      "score": 58.0,
+      "duration_seconds": 0.129,
+      "stdout_tail": "fake-vx (SHIM): exec on mch_000003: sh -c echo tuning=aggressive; echo score=58\ntuning=aggressive\nscore=58\n",
+      "error": ""
+    },
+    {
+      "name": "broken",
+      "command": "sh -c 'echo tuning=broken; echo score=99; exit 3'",
+      "disk_copy": "dsk_000004",
+      "machine": "mch_000004",
+      "exit_code": 3,
+      "score": 99.0,
+      "duration_seconds": 0.221,
+      "stdout_tail": "fake-vx (SHIM): exec on mch_000004: sh -c echo tuning=broken; echo score=99; exit 3\ntuning=broken\nscore=99\n",
+      "error": ""
+    }
+  ],
+  "winner": {
+    "name": "balanced",
+    "machine": "mch_000002",
+    "score": 67.0,
+    "exit_code": 0,
+    "duration_seconds": 0.238
+  },
+  "pending_cleanup": [],
+  "cleaned_up": [
+    "mch_000001",
+    "mch_000003",
+    "mch_000004"
+  ],
+  "errors": [],
+  "started_at": 1798266446,
+  "finished_at": 1798266451
+}
