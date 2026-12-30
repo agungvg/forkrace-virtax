@@ -44,9 +44,8 @@ df -h . | tee -a live-proof/live.log
 ./virtax-install up cluster.toml | tee live-proof/up.txt
 
 # Connect vx with operator key made by up (state dir beside cluster.toml).
-KEY=$(grep -RhoE '[A-Za-z0-9._-]{24,}' .virtax-state 2>/dev/null | head -1 || true)
 export VIRTAX_API="$ADDR"
-[ -n "$KEY" ] && export VIRTAX_API_KEY="$KEY"
+export VIRTAX_API_KEY="$(cat .virtax-state/api-key)"
 vx node list | tee live-proof/nodes.txt
 
 # Base machine from busybox, then race strategies from one captured point.
