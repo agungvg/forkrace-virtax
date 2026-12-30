@@ -116,3 +116,22 @@ overflow).
 | Real `vx` stdout format | Only documented command shapes were provided | ID parsing is prefix-based and tolerant of extra text, but confirm against real output on first live run |
 | Loser deletion on live Virtax | No delete command in the documented set | Operator removal via `pending_cleanup` IDs, or supply `--cleanup-cmd` once the real delete shape is known |
 | Parallel exec | Engine execs forks sequentially | Strategies are independent; parallelizing exec is a safe future optimization once live timings are known |
+
+## 8. LIVE Virtax race — PROVEN 2026-12-30 (GitHub Actions, free)
+
+Route: GitHub-hosted `ubuntu-26.04` runner exposes `/dev/kvm` (svm flag,
+kernel 7.0.0-1024-azure, 15.6 GiB RAM, 85.9 GiB free). Workflow
+`.github/workflows/live-kvm.yml` + `scripts/live-race.sh`: chmod /dev/kvm,
+doctor READY, install vx + virtax-install (official installers), single-node
+cluster over SSH-to-self, busybox base machine, ForkRace live race.
+
+Green run: https://github.com/agungvg/forkrace-virtax/actions/runs/52760498655
+- Virtax 0.1.27 up: ctl-0 / worker-0 / ingress-0 alive
+- base mch_f8129cdfb82d914737bf, point pnt_b968360d628222da9fbf, point disk dsk_bbf36ca194e130dc9db6
+- cautious mch_a9c965cf787289c4f204 exit 0 score 41 (2.024s)
+- balanced mch_7e829814b9cfc44ed3a5 exit 0 score 67 (1.026s) WINNER
+- aggressive mch_a6ae3ef1e347f18459df exit 3 score 99 correctly loses
+- artifact forkrace-live-proof: doctor/nodes/race logs + race-report.live.json
+
+Bugs found+fixed by live runs: fork must copy the POINT's disk (not base
+disk); fork exec needs transport retry (instant exit 125 until ready).
