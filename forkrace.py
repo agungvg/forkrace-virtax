@@ -552,14 +552,24 @@ def run_race(cfg: RaceConfig, vx: str, *, mode: str = "live",
         fork["machine"] = machine
         created_machines.append(machine)
 
-        res = _run_cmd([vx, "machine", "exec", machine, "--"] + shlex.split(s.command),
-                       timeout=s.timeout_seconds, env=env)
+        # A fork from a point needs a moment to become exec-able (live:
+        # instant exit 125). Retry only that transport failure, up to 60s;
+        # the strategy itself still runs exactly once successfully.
+        deadline = time.time() + 60
+        while True:
+            res = _run_cmd([vx, "machine", "exec", machine, "--"] + shlex.split(s.command),
+                           timeout=s.timeout_seconds, env=env)
+            if res["exit_code"] != 125 or time.time() >= deadline:
+                break
+            time.sleep(2)
         fork["exit_code"] = res["exit_code"]
         fork["duration_seconds"] = res["duration_seconds"]
         fork["stdout_tail"] = (res["stdout"] or "")[-2000:]
         fork["score"] = extract_score(res["stdout"], s.score_regex)
         if res["timed_out"]:
             fork["error"] = f"exec timed out after {s.timeout_seconds}s"
+        if res["exit_code"] == 125:
+            fork["error"] = f"exec transport failed: {(res['stderr'] or '').strip()[:300]}"
         log(f"[{label}] exec {s.name}: exit {res['exit_code']} "
             f"score {fork['score']} in {res['duration_seconds']}s")
 
