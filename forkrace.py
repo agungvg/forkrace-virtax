@@ -500,6 +500,11 @@ def run_race(cfg: RaceConfig, vx: str, *, mode: str = "live",
     if res["exit_code"] != 0 or not point:
         return fail(f"capture failed (exit {res['exit_code']}): {(res['stderr'] or res['stdout']).strip()[:300]}")
     report["point"] = point
+    # A fork needs a copy of the POINT's boot disk (docs example), which is
+    # not necessarily cfg.disk. Capture output lists "Disks: boot dsk_…".
+    point_disk = parse_id(res["stdout"], "dsk") or cfg.disk
+    report["point_disk"] = point_disk
+    log(f"[{label}] point disk: {point_disk}")
 
     # 2. wait for the point
     res = _run_cmd([vx, "point", "wait", point], timeout=MAX_TIMEOUT, env=env)
@@ -525,7 +530,7 @@ def run_race(cfg: RaceConfig, vx: str, *, mode: str = "live",
                       "duration_seconds": None, "stdout_tail": "", "error": ""}
         report["forks"].append(fork)
 
-        res = _run_cmd([vx, "disk", "copy", cfg.disk, "--name", f"forkrace-{s.name}-disk"],
+        res = _run_cmd([vx, "disk", "copy", point_disk, "--name", f"forkrace-{s.name}-disk"],
                        timeout=MAX_TIMEOUT, env=env)
         disk_copy = parse_id(res["stdout"], "dsk")
         log(f"[{label}] fork {s.name}: disk copy -> {disk_copy or 'NO dsk_ ID'}")
@@ -540,9 +545,10 @@ def run_race(cfg: RaceConfig, vx: str, *, mode: str = "live",
         machine = parse_id(res["stdout"], "mch")
         log(f"[{label}] fork {s.name}: machine create -> {machine or 'NO mch_ ID'}")
         if res["exit_code"] != 0 or not machine:
-            fork["error"] = f"machine create failed (exit {res['exit_code']})"
+            detail = (res["stderr"] or res["stdout"]).strip()[:400]
+            fork["error"] = f"machine create failed (exit {res['exit_code']}): {detail}"
             cleanup([disk_copy], "orphan disk copy")
-            return fail(f"strategy {s.name}: machine create failed; cleaning up forks created so far")
+            return fail(f"strategy {s.name}: machine create failed: {detail}")
         fork["machine"] = machine
         created_machines.append(machine)
 
