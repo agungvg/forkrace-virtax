@@ -2,7 +2,7 @@ name: ForkRace live KVM proof
 on:
   workflow_dispatch:
   push:
-    paths: ["scripts/live-race.sh", ".github/workflows/live-kvm.yml"]
+    paths: ["scripts/live-race.sh", ".github/workflows/live-kvm.yml", "forkrace.py"]
 jobs:
   test:
     runs-on: ubuntu-24.04
