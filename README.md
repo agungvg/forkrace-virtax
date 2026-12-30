@@ -139,7 +139,7 @@ Reduced-motion is respected and toggleable.
 | Plan prints exact commands | `./forkrace.py plan --strategies examples/strategies.example.json` (14 steps) | ✅ dry-run |
 | Web demo playable | `web/index.html`, screenshots in `assets/`, JS syntax-checked, share-card PNG download | ✅ SIMULATION |
 | Demo video | `demo.mp4`, 52s, scenes labelled SIMULATION/SHIM | ✅ |
-| Live Virtax race | **Not run.** Build VM has no `/dev/kvm` and no `vx` binary. Needs a READY host. | ⏳ UNCHECKED |
+| Live Virtax race | **Not run yet.** Build VM has no `/dev/kvm`. Free route prepared: `.github/workflows/live-kvm.yml` + `scripts/live-race.sh` bring up a single-node Virtax cluster on a GitHub-hosted Ubuntu 26.04 runner (KVM exposed; single-node `up` on such a runner is documented in boxd-sh/virtax#2175), create a busybox base machine, then run a real ForkRace race and upload logs + `race-report.live.json` as an artifact. Until that run is green, live = UNCHECKED, demo = SHIM. | ⏳ UNCHECKED |
 
 Full commands and outputs: [POC-REPORT.md](POC-REPORT.md).
 
