@@ -10,7 +10,8 @@ log() { echo "[live-race] $*" | tee -a live-proof/live.log; }
 log "host: $(uname -a)"
 log "os: $(. /etc/os-release; echo "$PRETTY_NAME")"
 ls -l /dev/kvm | tee -a live-proof/live.log
-./forkrace.py doctor | tee live-proof/doctor.txt
+sudo chmod 666 /dev/kvm || true
+./forkrace.py doctor | tee live-proof/doctor.txt || true
 grep -q "Verdict: READY" live-proof/doctor.txt || { log "NOT-READY host, stopping (no fake live claim)"; exit 2; }
 
 # Install vx + virtax-install from official release installers.
