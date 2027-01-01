@@ -36,8 +36,8 @@ ForkRace is the small engine on top of those primitives:
   `race-report.json`. Refuses without an explicit `--yes`.
 - **`demo`** — the same engine against a bundled fake-vx **shim**, labelled
   SHIM in every line, so anyone can verify the full flow in seconds.
-- **Web simulation** — pick strategies, hit RACE, watch forks split, download
-  a share card. Labelled SIMULATION; it teaches the idea in 30 seconds.
+- **Web timing tower** — live result up front, then pick strategies and race
+  the simulation. Labelled SIMULATION; it teaches the idea in 30 seconds.
 
 Guardrails are the product, not an afterthought: max 8 forks, 600s timeout
 cap, winner must exit 0 (our demo's crashed score-99 racer correctly loses to
@@ -58,16 +58,18 @@ a clean 67), cleanup on failure, and zero invented `vx` commands.
 
 ## Honest limits
 
-- No live Virtax race yet: the build VM lacks `/dev/kvm` and a `vx` binary.
-  The engine is proven against the shim; the live path is the same code with
-  a real binary, and `doctor` exists precisely to gate that moment.
+- Live race is proven (30 Dec 2026, Virtax 0.1.27 on a KVM runner, point
+  `pnt_b968360d628222da9fbf`, balanced 67 kept, aggressive 99 exit 3 loses —
+  https://github.com/agungvg/forkrace-virtax/actions/runs/52760498655).
+  The build VM itself still lacks `/dev/kvm`, so `doctor` correctly reports
+  NOT-READY there; the live run used a READY host, exactly as designed.
 - No documented `vx` delete command was provided, so losers are recorded in
   `pending_cleanup` (or removed via an operator-supplied `--cleanup-cmd`)
   rather than deleted through an invented command.
 
 ## Ask
 
-Run it on a READY worker. ForkRace will do the rest — capture, fork, race,
-score, keep the winner.
+It already ran on a READY worker and kept the winner. ForkRace does the
+rest — capture, fork, race, score, keep.
 
 *Agung Premana (Lyso) · GitHub @agungvg · Virtax hackathon*

@@ -1,428 +1,335 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ForkRace — race strategies from one captured machine point (SIMULATION)</title>
-<meta name="description" content="Playable simulation of ForkRace: capture a Virtax machine point once, fork N machines, race strategies, keep the winner.">
+<title>ForkRace — one Virtax point, every strategy, one winner kept</title>
+<meta name="description" content="ForkRace captures one Virtax machine point, forks identical machines, races strategies, keeps the winner. Live Virtax race proven 30 Dec 2026.">
+<link rel="icon" href="../assets/logo-256.png">
 <style>
-:root{
-  --paper:#f4f1e6; --ink:#151712; --amber:#f5a300; --green:#0e5b3f;
-  --mint:#cfe8d4; --red:#cf3f2a; --card:#fffdf4; --muted:#5c6055;
-  --line:2px solid var(--ink); --radius:14px;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);
-  font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  background-image:linear-gradient(#15171210 1px,transparent 1px),linear-gradient(90deg,#15171210 1px,transparent 1px);
-  background-size:34px 34px;}
+:root{--bg:#0a0c0e;--panel:#111418;--panel2:#151a1f;--ivory:#f2ead8;--muted:#9aa3a8;--gold:#c9a45c;--gold2:#e8cf96;--line:#2a3036;--red:#d96a55;--green:#7fb069}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ivory);font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:76px}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.wrap{max-width:1060px;margin:0 auto;padding:18px 16px 64px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0 18px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.02em;font-size:20px}
-.coin{width:38px;height:38px;border-radius:50%;background:var(--amber);border:var(--line);
-  display:grid;place-items:center;font-size:19px;box-shadow:2px 2px 0 var(--ink)}
-.sim-badge{background:var(--red);color:#fff;font-weight:800;font-size:clamp(10px,2.8vw,12px);letter-spacing:.12em;
-  padding:7px 10px;border:var(--line);border-radius:999px;box-shadow:2px 2px 0 var(--ink);white-space:nowrap}
-.hero{border:var(--line);border-radius:20px;background:var(--card);box-shadow:6px 6px 0 var(--ink);
-  padding:26px 22px 22px;overflow:hidden;position:relative}
-.hero:before{content:"";position:absolute;inset:0 0 auto 0;height:14px;
-  background:repeating-conic-gradient(var(--ink) 0% 25%,#fff 0% 50%) 0 0/28px 28px;border-bottom:var(--line)}
-.kicker{margin-top:14px;font-size:12px;font-weight:800;letter-spacing:.18em;color:var(--green);text-transform:uppercase}
-h1{font-size:clamp(38px,8.5vw,72px);line-height:1.14;margin:8px 0 12px;letter-spacing:-.02em}
-h1 .hl{display:inline-block;margin-top:.06em;background:var(--amber);padding:.02em .14em;border:var(--line);border-radius:10px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.lede{font-size:clamp(16px,2.6vw,20px);line-height:1.45;max-width:44em;margin:0 0 18px}
-.lede b{background:var(--mint);padding:0 .25em;border-radius:6px}
-.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 4px;font-size:13px}
-.flow .step{background:var(--paper);border:var(--line);border-radius:999px;padding:7px 12px;font-weight:700}
-.flow .arrow{font-weight:900;color:var(--green)}
-section{margin-top:34px}
-h2{font-size:clamp(24px,5vw,34px);margin:0 0 6px;letter-spacing:-.01em}
-.sub{color:var(--muted);margin:0 0 16px;line-height:1.5;max-width:46em}
-.panel{border:var(--line);border-radius:var(--radius);background:var(--card);box-shadow:5px 5px 0 var(--ink);padding:18px}
-.strats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.strat{text-align:left;border:var(--line);border-radius:12px;background:#fff;padding:12px;cursor:pointer;font:inherit;position:relative}
-.strat[aria-pressed="true"]{background:var(--mint);box-shadow:3px 3px 0 var(--ink)}
-.strat .name{font-weight:900;font-size:16px;display:block}
-.strat .desc{color:var(--muted);font-size:13px;line-height:1.4;display:block;margin-top:4px}
-.strat .stats{display:block;margin-top:8px;font-size:12px}
-.strat .tick{position:absolute;top:8px;right:10px;font-weight:900;color:var(--green);opacity:0}
-.strat[aria-pressed="true"] .tick{opacity:1}
-.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
-button{font:inherit}
-.btn{border:var(--line);border-radius:999px;padding:13px 22px;font-weight:900;cursor:pointer;background:#fff;box-shadow:3px 3px 0 var(--ink)}
-.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
-.btn.primary{background:var(--amber);font-size:18px;padding:15px 30px}
-.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.btn.small{padding:9px 16px;font-size:14px}
-.count{font-weight:800}
-.warn{color:var(--red);font-weight:700;font-size:14px;min-height:1.2em;margin-top:8px}
-.base-node{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.base-box{border:var(--line);border-radius:12px;background:var(--ink);color:var(--paper);padding:10px 14px;font-weight:800}
-.base-box small{display:block;color:var(--amber);font-weight:700}
-.fork-lines{height:26px;margin:-4px 0 8px 34px;border-left:3px solid var(--green);position:relative}
-.fork-lines:after{content:"capture once → fork identical machines";position:absolute;left:10px;top:2px;
-  font-size:12px;font-weight:800;color:var(--green);letter-spacing:.06em}
-.lane{border:var(--line);border-radius:12px;background:#fff;padding:12px 14px;margin-bottom:10px;
-  opacity:0;transform:translateX(-14px)}
-.lane.in{opacity:1;transform:none;transition:opacity .35s,transform .35s}
-.lane.winner{outline:3px solid var(--amber);background:#fff7df}
-.lane.loser{opacity:.62}
-.lane-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
-.lane .lname{font-weight:900;font-size:17px}
-.lane .mid{font-size:12px;color:var(--muted)}
-.lane .status{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
-.bar{height:18px;border:var(--line);border-radius:999px;background:var(--paper);overflow:hidden;margin-top:9px;position:relative}
-.fill{height:100%;width:0%;background:repeating-linear-gradient(45deg,var(--green) 0 12px,#12805a 12px 24px)}
-.lane.winner .fill{background:repeating-linear-gradient(45deg,var(--amber) 0 12px,#ffc233 12px 24px)}
-.lane.failed .fill{background:repeating-linear-gradient(45deg,var(--red) 0 12px,#e06852 12px 24px)}
-.lane-meta{display:flex;justify-content:space-between;font-size:13px;margin-top:7px;color:var(--muted)}
-.stamp{display:none;margin-top:16px;border:3px solid var(--green);color:var(--green);border-radius:12px;
-  padding:14px 16px;font-weight:900;font-size:clamp(18px,4vw,26px);transform:rotate(-1.2deg);background:#eef7ee}
-.stamp.show{display:block}
-.stamp small{display:block;font-size:13px;font-weight:700;color:var(--ink);margin-top:4px;transform:none}
+a{color:var(--gold2)}
+/* layout: timing-tower editorial, not card grid */
+.shell{display:grid;grid-template-columns:212px 1fr;min-height:100vh;max-width:1440px;margin:0 auto}
+.rail{border-right:1px solid var(--line);padding:28px 22px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:28px}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:52px;height:52px;border-radius:50%;border:1px solid var(--gold)}
+.brand b{font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:600;letter-spacing:.01em}
+.brand small{display:block;white-space:nowrap;color:var(--gold);font-size:10px;letter-spacing:.28em;text-transform:uppercase;margin-top:3px}
+nav{display:grid;gap:2px}
+nav button{background:none;border:0;border-left:2px solid transparent;color:var(--muted);text-align:left;padding:11px 12px;font:inherit;font-size:14px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+nav button span{color:var(--gold);font-family:ui-monospace,monospace;font-size:11px;margin-right:10px}
+nav button[aria-selected="true"]{color:var(--ivory);border-left-color:var(--gold);background:linear-gradient(90deg,#c9a45c14,transparent)}
+.rail .live{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;font-size:12px;line-height:1.7;color:var(--muted)}
+.rail .live b{color:var(--gold2);letter-spacing:.18em}
+main{padding:34px 42px 60px;min-width:0}
+.eyebrow{color:var(--gold);font-size:11px;letter-spacing:.32em;text-transform:uppercase}
+.hero{display:grid;grid-template-columns:1.25fr .75fr;gap:44px;border-bottom:1px solid var(--line);padding-bottom:34px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:clamp(42px,5.6vw,76px);line-height:1.04;margin:14px 0 18px}
+h1 em{color:var(--gold2);font-style:italic}
+.lede{color:#cfd3d1;font-size:17px;line-height:1.65;max-width:38em;margin:0}
+.flow{display:flex;flex-wrap:wrap;gap:0;margin-top:24px;border:1px solid var(--line);width:fit-content;max-width:100%}
+.flow span{padding:9px 13px;font-size:12px;border-right:1px solid var(--line);color:var(--muted)}
+.flow span:last-child{border-right:0;color:var(--gold2)}
+/* timing tower */
+.tower{border:1px solid var(--line);background:var(--panel)}
+.tower-head{display:flex;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--gold);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold2)}
+.trow{display:grid;grid-template-columns:34px 1fr auto auto;gap:12px;align-items:center;padding:15px 16px;border-bottom:1px solid var(--line)}
+.trow:last-child{border-bottom:0}
+.pos{font-family:Georgia,serif;font-size:24px;color:var(--muted)}
+.trow.win .pos{color:var(--gold2)}
+.trow b{display:block;font-size:16px}.trow small{color:var(--muted);font-size:11px}
+.score{font-family:Georgia,serif;font-size:30px}.exit{font-size:11px;letter-spacing:.14em;padding:5px 8px;border:1px solid var(--line);color:var(--muted)}
+.win .exit{border-color:var(--gold);color:var(--gold2)}.fail .score{color:var(--red);text-decoration:line-through}
+.tower-foot{padding:12px 16px;color:var(--muted);font-size:12px;line-height:1.6;border-top:1px solid var(--line)}
+section{padding-top:34px}
+h2{font-family:Georgia,serif;font-weight:500;font-size:clamp(28px,3.4vw,40px);margin:8px 0 8px}
+.sub{color:var(--muted);line-height:1.65;max-width:46em;margin:0 0 20px}
+.panel{border:1px solid var(--line);background:var(--panel);padding:20px}
+.strats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line)}
+.strat{background:transparent;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--ivory);text-align:left;padding:16px;cursor:pointer;font:inherit;position:relative}
+.strat:nth-child(3n){border-right:0}.strat:nth-last-child(-n+3){border-bottom:0}
+.strat[aria-pressed="true"]{background:#c9a45c12;box-shadow:inset 0 2px 0 var(--gold)}
+.strat .name{font-family:Georgia,serif;font-size:19px;display:block}
+.strat .desc{color:var(--muted);font-size:13px;line-height:1.5;display:block;margin-top:5px;min-height:40px}
+.strat .stats{display:block;margin-top:10px;font-size:11px;color:var(--gold2)}
+.strat .tick{position:absolute;top:12px;right:14px;color:var(--gold);opacity:0}.strat[aria-pressed="true"] .tick{opacity:1}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.btn{border:1px solid var(--line);background:transparent;color:var(--ivory);padding:12px 20px;font:inherit;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px;cursor:pointer}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#14100a;font-size:13px;padding:14px 30px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.count{color:var(--muted);font-size:13px}.warn{color:var(--red);font-size:13px;min-height:1.2em;margin-top:8px}
+.base-node{display:flex;align-items:center;gap:14px;margin-bottom:6px;flex-wrap:wrap}
+.base-box{border:1px solid var(--gold);padding:10px 14px;font-weight:700}
+.base-box small{display:block;color:var(--gold2);font-weight:400;font-size:11px;margin-top:2px}
+.fork-lines{height:24px;margin:2px 0 10px 30px;border-left:1px solid var(--gold);position:relative}
+.fork-lines:after{content:"capture once — fork identical machines";position:absolute;left:12px;top:3px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.lane{border-bottom:1px solid var(--line);padding:14px 2px;opacity:0;transform:translateX(-10px)}
+.lane.in{opacity:1;transform:none;transition:.35s}
+.lane.winner{background:linear-gradient(90deg,#c9a45c14,transparent)}
+.lane.loser{opacity:.55}
+.lane-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.lname{font-family:Georgia,serif;font-size:19px}.mid{font-size:11px;color:var(--muted)}
+.status{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2)}
+.bar{height:3px;background:#262c32;margin-top:11px}.fill{height:100%;width:0;background:var(--ivory)}
+.lane.winner .fill{background:var(--gold)}.lane.failed .fill{background:var(--red)}
+.lane-meta{display:flex;justify-content:space-between;font-size:12px;margin-top:7px;color:var(--muted)}
+.stamp{display:none;margin-top:18px;border:1px solid var(--gold);padding:16px;font-family:Georgia,serif;font-size:24px;color:var(--gold2)}
+.stamp.show{display:block}.stamp small{display:block;font-family:inherit;font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
-th,td{border-bottom:1px solid #15171233;padding:8px 6px;text-align:left}
-th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.checks{display:grid;gap:8px}
-.check{display:flex;gap:12px;align-items:flex-start;border:var(--line);border-radius:12px;background:#fff;padding:12px;cursor:pointer;text-align:left;width:100%}
-.check .box{flex:0 0 26px;height:26px;border:var(--line);border-radius:7px;display:grid;place-items:center;font-weight:900;background:var(--paper)}
-.check.pass .box{background:var(--mint)}
-.check.fail .box{background:#f6cfc7}
-.check b{display:block}
-.check span{color:var(--muted);font-size:13px;line-height:1.4}
-.verdict{margin-top:14px;font-weight:900;font-size:20px}
-.verdict .ok{color:var(--green)} .verdict .bad{color:var(--red)}
-.code{background:var(--ink);color:#e9f2df;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;line-height:1.65}
-.code .c{color:#9db38f}.code .a{color:var(--amber)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:760px){.grid2{grid-template-columns:1fr}.hero{padding:22px 16px 18px}}
-footer{margin-top:44px;color:var(--muted);font-size:13px;line-height:1.6;border-top:2px dashed #15171255;padding-top:16px}
-.toggle{display:inline-flex;gap:8px;align-items:center;font-weight:700;font-size:14px;cursor:pointer}
-@media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  .lane{transition:none;transform:none;opacity:1}
-  .stamp{transform:none}
+th,td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left}
+th{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.ledger{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);margin:20px 0}
+.ledger div{padding:18px;border-right:1px solid var(--line)}.ledger div:last-child{border-right:0}
+.ledger b{font-family:Georgia,serif;font-weight:500;font-size:32px;display:block;color:var(--gold2)}
+.ledger span{color:var(--muted);font-size:12px;line-height:1.5;display:block;margin-top:5px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--line)}
+.step{padding:18px 18px 4px 0}.step i{font-family:Georgia,serif;font-style:normal;color:var(--gold);font-size:22px}
+.step b{display:block;margin:8px 0 6px}.step p{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+.checks{display:grid;gap:0;border:1px solid var(--line)}
+.check{display:flex;gap:14px;align-items:flex-start;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ivory);padding:14px 16px;cursor:pointer;text-align:left;width:100%;font:inherit}
+.check:last-child{border-bottom:0}
+.check .box{flex:0 0 24px;height:24px;border:1px solid var(--line);display:grid;place-items:center;color:var(--gold2)}
+.check.fail .box{color:var(--red);border-color:var(--red)}
+.check b{display:block}.check span{color:var(--muted);font-size:13px;line-height:1.5}
+.verdict{margin-top:16px;font-family:Georgia,serif;font-size:22px}.verdict .ok{color:var(--green)}.verdict .bad{color:var(--red)}
+.code{background:#07090b;border:1px solid var(--line);color:#d8dfd2;padding:18px;overflow-x:auto;font-size:13px;line-height:1.7}
+.code .c{color:#7d8a7a}.code .a{color:var(--gold2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.hidden{display:none}
+footer{margin-top:44px;color:var(--muted);font-size:12px;line-height:1.7;border-top:1px solid var(--line);padding-top:16px}
+.toggle{display:inline-flex;gap:8px;align-items:center;color:var(--muted);font-size:13px;cursor:pointer}
+.tabbar{display:none}
+@media(max-width:900px){
+ .shell{grid-template-columns:1fr}.rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:18px 20px;flex-direction:row;align-items:center;justify-content:space-between}
+ .rail nav,.rail .live{display:none}
+ main{padding:26px 20px 50px}.hero{grid-template-columns:1fr;gap:26px}
+ .strats{grid-template-columns:1fr 1fr}.strat:nth-child(3n){border-right:1px solid var(--line)}.strat:nth-child(2n){border-right:0}
+ .ledger,.steps{grid-template-columns:1fr 1fr}.ledger div{border-bottom:1px solid var(--line)}
+ .grid2{grid-template-columns:1fr}
+ .tabbar{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;background:#0d1013f2;border-top:1px solid var(--gold);z-index:10}
+ .tabbar button{background:none;border:0;color:var(--muted);padding:14px 4px;font:inherit;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+ .tabbar button[aria-selected="true"]{color:var(--gold2);box-shadow:inset 0 2px 0 var(--gold)}
 }
+@media(max-width:520px){.strats{grid-template-columns:1fr}.strat{border-right:0!important}.strat .desc{min-height:0}.ledger{grid-template-columns:1fr 1fr}h1{font-size:42px}}
+@media (prefers-reduced-motion:reduce){.lane{transition:none;transform:none;opacity:1}}
 body.reduced .lane{transition:none;transform:none;opacity:1}
-body.reduced .stamp{transform:none}
-</style>
-</head>
+</style></head>
 <body>
-<div class="wrap">
-<header>
-  <div class="brand"><span class="coin" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#151712" stroke-width="2.6" stroke-linecap="round"><path d="M4 20 L11 12"/><path d="M11 12 C14 12 16 10 19 5"/><path d="M11 12 L20 12"/><path d="M11 12 C14 12 16 14 19 19"/><circle cx="4" cy="20" r="1.8" fill="#151712"/><circle cx="19" cy="5" r="1.8" fill="#151712"/><circle cx="20" cy="12" r="1.8" fill="#151712"/><circle cx="19" cy="19" r="1.8" fill="#151712"/></svg></span> ForkRace</div>
-  <div class="sim-badge">SIMULATION — NOT LIVE VIRTAX</div>
-</header>
-
-<div class="hero">
-  <div class="kicker">Virtax · machine / disk / network / point</div>
-  <h1>Stop guessing.<br><span class="hl">Race the forks.</span></h1>
-  <p class="lede">Capture one machine <b>point</b>, fork it into identical machines, run a different
-  strategy on each, score them, <b>keep the winner</b>, clean up the losers.
-  Same starting state every time — so the result actually means something.</p>
-  <div class="flow mono" aria-label="How ForkRace works">
-    <span class="step">vx machine capture → pnt_</span><span class="arrow">→</span>
-    <span class="step">vx disk copy → dsk_</span><span class="arrow">→</span>
-    <span class="step">vx machine create → mch_ ×N</span><span class="arrow">→</span>
-    <span class="step">vx machine exec</span><span class="arrow">→</span>
-    <span class="step">score · keep winner</span>
+<div class="shell">
+<aside class="rail">
+  <div class="brand"><img src="../assets/logo-256.png" alt="ForkRace logo"><div><b>ForkRace</b><small>Virtax timing</small></div></div>
+  <nav aria-label="Sections">
+    <button data-tab="timing" aria-selected="true"><span>01</span>Timing</button>
+    <button data-tab="proof" aria-selected="false"><span>02</span>Live proof</button>
+    <button data-tab="engine" aria-selected="false"><span>03</span>Engine</button>
+  </nav>
+  <div class="live"><b>LIVE · 30 DEC 2026</b><br>Virtax 0.1.27 · 3 forks<br>balanced 67 kept<br><a href="https://github.com/agungvg/forkrace-virtax/actions/runs/52760498655">Actions run ↗</a></div>
+</aside>
+<main>
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Machine point · fork · race · keep</div>
+      <h1>One point.<br>Every strategy.<br><em>One winner kept.</em></h1>
+      <p class="lede">Capture a Virtax machine point once, fork identical machines from it, race a different strategy on each, and keep only the machine that earned it. Same starting state — so the result means something.</p>
+      <div class="flow mono"><span>capture → pnt_</span><span>disk copy → dsk_</span><span>create → mch_ ×N</span><span>exec</span><span>score · keep winner</span></div>
+    </div>
+    <div class="tower" aria-label="Live race result">
+      <div class="tower-head"><span>Live timing</span><span>30 Dec 2026</span></div>
+      <div class="trow win"><span class="pos">1</span><div><b>Balanced</b><small>mch_7e829814… · kept</small></div><span class="score">67</span><span class="exit">EXIT 0</span></div>
+      <div class="trow"><span class="pos">2</span><div><b>Cautious</b><small>mch_a9c965cf… · cleanup</small></div><span class="score">41</span><span class="exit">EXIT 0</span></div>
+      <div class="trow fail"><span class="pos">—</span><div><b>Aggressive</b><small>mch_a6ae3ef1… · crashed, void</small></div><span class="score">99</span><span class="exit">EXIT 3</span></div>
+      <div class="tower-foot">Real Virtax 0.1.27 race on a KVM runner. Point <span class="mono">pnt_b968360d628222da9fbf</span> forked three ways. The 99 loses: a crashed strategy never wins.</div>
+    </div>
   </div>
-  <p class="sub" style="margin-top:14px">The race below runs entirely in your browser with simulated
-  timings. The real engine is the <span class="mono">forkrace.py</span> CLI in this repo; its demo
-  mode runs against a labelled fake-vx <b>shim</b>. Nothing on this page is a live Virtax result.</p>
-</div>
 
-<section id="race">
-  <h2>1 · Pick your strategies</h2>
-  <p class="sub">Choose 2–6 racers (the CLI guardrail allows up to 8 forks). Each has a speed,
-  a score ceiling and a crash risk — just like real tuning profiles.</p>
-  <div class="panel">
+  <div id="tab-timing">
+  <section>
+    <div class="eyebrow">Simulation · browser only</div>
+    <h2>Run the timing tower</h2>
+    <p class="sub">Pick 2–6 strategies and race them here. Timings on this page are simulated and labelled as such; the live result above is the real one.</p>
     <div class="strats" id="strats"></div>
     <div class="controls">
-      <button class="btn primary" id="raceBtn">🏁 RACE</button>
+      <button class="btn primary" id="raceBtn">Race</button>
       <button class="btn" id="resetBtn">Reset</button>
       <span class="count" id="count"></span>
       <label class="toggle"><input type="checkbox" id="motionToggle"> Reduce motion</label>
     </div>
     <div class="warn" id="warn" role="alert"></div>
-  </div>
-</section>
-
-<section id="track">
-  <h2>2 · The fork</h2>
-  <p class="sub">One captured point, N identical machines. Watch them split and run.</p>
-  <div class="panel">
-    <div class="base-node">
-      <div class="base-box">mch_base<small id="pointLabel">point: not captured yet</small></div>
-      <div class="mono" style="font-size:13px;color:var(--muted)">net_race · eth0 shared</div>
+  </section>
+  <section>
+    <div class="panel">
+      <div class="base-node"><div class="base-box">mch_base<small id="pointLabel">point: not captured yet</small></div><span class="mono" style="font-size:12px;color:var(--muted)">net_race · eth0 shared</span></div>
+      <div class="fork-lines" aria-hidden="true"></div>
+      <div id="lanes" aria-live="polite"><p class="sub" style="margin:0">Pick strategies and hit Race.</p></div>
+      <div class="stamp" id="stamp"></div>
+      <div id="results"></div>
+      <div class="controls"><button class="btn" id="shareBtn" disabled>Download share card PNG</button><span class="sub" style="margin:0;font-size:12px">Stamped SIMULATION.</span></div>
     </div>
-    <div class="fork-lines" aria-hidden="true"></div>
-    <div id="lanes" aria-live="polite"><p class="sub" style="margin:0">Pick strategies and hit RACE.</p></div>
-    <div class="stamp" id="stamp"></div>
-    <div id="results"></div>
-    <div class="controls">
-      <button class="btn small" id="shareBtn" disabled>⬇ Download share card (PNG)</button>
-      <span class="sub" style="margin:0;font-size:13px">Share card is stamped SIMULATION too.</span>
-    </div>
+  </section>
   </div>
-</section>
 
-<section id="doctor">
-  <h2>3 · Could this host be a Virtax worker?</h2>
-  <p class="sub">Interactive version of <span class="mono">forkrace.py doctor</span>. Tap a check to
-  flip it. It starts set to the real build VM used for this project: kernel 7.0 passes, but there is
-  no <span class="mono">/dev/kvm</span> — so the honest verdict is NOT-READY, and no live cluster was faked.</p>
-  <div class="panel">
+  <div id="tab-proof" class="hidden">
+  <section>
+    <div class="eyebrow">Evidence ledger</div>
+    <h2>Proven live, labelled honestly</h2>
+    <p class="sub">Three kinds of evidence, never blurred: <b style="color:var(--gold2)">LIVE</b> is a real Virtax race, <b>SHIM</b> is the CLI against a bundled fake-vx, <b>SIMULATION</b> is this page.</p>
+    <div class="ledger">
+      <div><b>67</b><span>Balanced, exit 0 — winner kept in the live race</span></div>
+      <div><b>99</b><span>Aggressive, exit 3 — highest score, correctly loses</span></div>
+      <div><b>30/30</b><span>Unit tests passing, incl. cleanup on failure</span></div>
+      <div><b>8 max</b><span>Forks per race · 600s timeout cap · winner must exit 0</span></div>
+    </div>
+    <table><thead><tr><th>Claim</th><th>Evidence</th><th>Status</th></tr></thead><tbody>
+      <tr><td>Live Virtax race</td><td>Single-node Virtax 0.1.27, KVM runner, point pnt_b968360d…, 3 forks exec'd. <a href="https://github.com/agungvg/forkrace-virtax/actions/runs/52760498655">Run + artifact ↗</a></td><td>LIVE</td></tr>
+      <tr><td>CLI engine end-to-end</td><td><span class="mono">./forkrace.py demo</span> — 4 forks, balanced 67, crashed 99 loses</td><td>SHIM</td></tr>
+      <tr><td>Doctor tells the truth</td><td>Build VM: kernel 7.0 pass, no /dev/kvm → NOT-READY with remediation</td><td>REAL HOST</td></tr>
+      <tr><td>Loser deletion</td><td>No documented vx delete — losers recorded in pending_cleanup, never invented</td><td>HONEST LIMIT</td></tr>
+    </tbody></table>
+  </section>
+  <section>
+    <div class="eyebrow">How to use it</div>
+    <h2>Four steps, no guessing</h2>
+    <div class="steps">
+      <div class="step"><i>1</i><b>Check the host</b><p><span class="mono">doctor</span> verifies kernel, KVM, glibc, arch and headroom before anything runs.</p></div>
+      <div class="step"><i>2</i><b>Read the plan</b><p><span class="mono">plan</span> prints the exact documented vx commands. Dry-run, nothing created.</p></div>
+      <div class="step"><i>3</i><b>Race the forks</b><p><span class="mono">run --yes</span> captures once, forks per strategy, execs, scores exit-first.</p></div>
+      <div class="step"><i>4</i><b>Keep the winner</b><p>Winner machine stays. Losers land in race-report.json for cleanup.</p></div>
+    </div>
+  </section>
+  </div>
+
+  <div id="tab-engine" class="hidden">
+  <section>
+    <div class="eyebrow">Engine room</div>
+    <h2>Could this host be a Virtax worker?</h2>
+    <p class="sub">Interactive <span class="mono">forkrace.py doctor</span>. Tap a check to flip it. It starts at the build VM's real state: kernel 7.0 passes, no <span class="mono">/dev/kvm</span> — NOT-READY, and no live cluster was faked there. The live race ran on a KVM runner instead.</p>
     <div class="checks" id="checks"></div>
     <div class="verdict" id="verdict"></div>
-    <div class="controls">
-      <button class="btn small" id="presetVm">Preset: this build VM (real)</button>
-      <button class="btn small" id="presetReady">Preset: bare-metal worker</button>
-    </div>
-  </div>
-</section>
-
-<section>
-  <h2>4 · The real thing</h2>
-  <div class="grid2">
-    <div class="panel">
-      <b>CLI (stdlib Python)</b>
-      <pre class="code mono"><span class="c"># real host checks</span>
+    <div class="controls"><button class="btn" id="presetVm">Preset: build VM</button><button class="btn" id="presetReady">Preset: KVM worker</button></div>
+  </section>
+  <section>
+    <div class="grid2">
+      <div><div class="eyebrow">CLI · stdlib Python</div><pre class="code mono"><span class="c"># real host checks</span>
 ./forkrace.py doctor
 <span class="c"># dry-run: exact vx commands</span>
 ./forkrace.py plan --strategies examples/strategies.example.json
 <span class="c"># labelled shim race (not live)</span>
 ./forkrace.py demo
 <span class="c"># real machines, explicit tap</span>
-./forkrace.py run --strategies s.json <span class="a">--yes</span></pre>
+./forkrace.py run --strategies s.json <span class="a">--yes</span></pre></div>
+      <div><div class="eyebrow">Guardrails</div>
+      <p class="sub" style="margin-top:14px">Max 8 forks · 600s timeout cap · <span class="mono">run</span> refuses without <span class="mono">--yes</span> · winner must exit 0 · losers always recorded · zero invented vx commands.</p>
+      <p class="sub">Scoring: exit 0 first, then higher extracted score (<span class="mono">score_regex</span>), then faster wall time.</p></div>
     </div>
-    <div class="panel">
-      <b>Guardrails, not vibes</b>
-      <p class="sub" style="margin-top:8px">Max 8 forks · per-strategy timeout cap 600s ·
-      <span class="mono">run</span> refuses without <span class="mono">--yes</span> · winner must exit 0 ·
-      losers recorded in <span class="mono">race-report.json</span> for cleanup ·
-      no invented vx commands (no documented delete → no fake delete).</p>
-      <p class="sub">Scoring: exit 0 first, then higher extracted score
-      (<span class="mono">score_regex</span>), then faster wall time.</p>
-    </div>
+  </section>
   </div>
-</section>
 
-<footer>
-  ForkRace by Agung Premana (Lyso) · Virtax hackathon entry · This page is a <b>simulation</b>;
-  the CLI demo is a labelled <b>shim</b>; live runs need a READY host (KVM + kernel ≥ 6.17 +
-  glibc ≥ 2.34) and a real <span class="mono">vx</span> binary.
-</footer>
+  <footer>ForkRace by Agung Premana (Lyso) · Virtax hackathon · Live race proven 30 Dec 2026 · This page's race is a simulation; the CLI demo is a labelled shim.</footer>
+</main>
 </div>
-
+<div class="tabbar" role="tablist">
+  <button data-tab="timing" aria-selected="true">Timing</button>
+  <button data-tab="proof" aria-selected="false">Live proof</button>
+  <button data-tab="engine" aria-selected="false">Engine</button>
+</div>
 <script>
 "use strict";
-const STRATEGIES = [
-  {id:"cautious", name:"Cautious", desc:"Conservative tuning. Rarely crashes, modest score.", speed:.62, ceiling:58, risk:.02, on:true},
-  {id:"balanced", name:"Balanced", desc:"The sensible default. Solid score, low risk.", speed:.8, ceiling:74, risk:.06, on:true},
-  {id:"aggressive", name:"Aggressive", desc:"Pushes hard. High ceiling, real crash chance.", speed:1.05, ceiling:92, risk:.22, on:true},
-  {id:"cache-heavy", name:"Cache-heavy", desc:"Big caches, slow start, strong finish.", speed:.72, ceiling:82, risk:.08, on:true},
-  {id:"minimal", name:"Minimal", desc:"Stripped down. Fast, low ceiling.", speed:1.15, ceiling:49, risk:.03, on:false},
-  {id:"experimental", name:"Experimental", desc:"Untested flags. Could be brilliant. Could explode.", speed:.95, ceiling:99, risk:.38, on:false},
-];
-const $ = s => document.querySelector(s);
-const reduced = () => document.body.classList.contains("reduced") ||
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-let racing = false, lastRace = null, raceNo = 0;
-
+const STRATEGIES=[
+ {id:"cautious",name:"Cautious",desc:"Conservative tuning. Rarely crashes, modest score.",speed:.62,ceiling:58,risk:.02,on:true},
+ {id:"balanced",name:"Balanced",desc:"The sensible default. Solid score, low risk.",speed:.8,ceiling:74,risk:.06,on:true},
+ {id:"aggressive",name:"Aggressive",desc:"Pushes hard. High ceiling, real crash chance.",speed:1.05,ceiling:92,risk:.22,on:true},
+ {id:"cache-heavy",name:"Cache-heavy",desc:"Big caches, slow start, strong finish.",speed:.72,ceiling:82,risk:.08,on:true},
+ {id:"minimal",name:"Minimal",desc:"Stripped down. Fast, low ceiling.",speed:1.15,ceiling:49,risk:.03,on:false},
+ {id:"experimental",name:"Experimental",desc:"Untested flags. Could be brilliant. Could explode.",speed:.95,ceiling:99,risk:.38,on:false}];
+const $=s=>document.querySelector(s);
+const reduced=()=>document.body.classList.contains("reduced")||matchMedia("(prefers-reduced-motion: reduce)").matches;
+let racing=false,lastRace=null,raceNo=0;
+function showTab(name){
+ document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===name));
+ ["timing","proof","engine"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==name));
+ window.scrollTo({top:0,behavior:reduced()?"auto":"smooth"});
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
 function renderStrats(){
-  $("#strats").innerHTML = STRATEGIES.map(s => `
-    <button class="strat" data-id="${s.id}" aria-pressed="${s.on}">
-      <span class="tick">✓</span><span class="name">${s.name}</span>
-      <span class="desc">${s.desc}</span>
-      <span class="stats mono">speed ${s.speed.toFixed(2)}× · ceiling ${s.ceiling} · crash ${Math.round(s.risk*100)}%</span>
-    </button>`).join("");
-  document.querySelectorAll(".strat").forEach(b => b.addEventListener("click", () => {
-    const s = STRATEGIES.find(x => x.id === b.dataset.id);
-    s.on = !s.on; renderStrats();
-  }));
-  const n = STRATEGIES.filter(s => s.on).length;
-  $("#count").textContent = n + " fork" + (n === 1 ? "" : "s") + " selected";
-  $("#warn").textContent = n < 2 ? "Pick at least 2 strategies — a race of one proves nothing." : "";
-  $("#raceBtn").disabled = racing || n < 2;
+ $("#strats").innerHTML=STRATEGIES.map(s=>`<button class="strat" data-id="${s.id}" aria-pressed="${s.on}"><span class="tick">✓</span><span class="name">${s.name}</span><span class="desc">${s.desc}</span><span class="stats mono">speed ${s.speed.toFixed(2)}× · ceiling ${s.ceiling} · crash ${Math.round(s.risk*100)}%</span></button>`).join("");
+ document.querySelectorAll(".strat").forEach(b=>b.addEventListener("click",()=>{const s=STRATEGIES.find(x=>x.id===b.dataset.id);s.on=!s.on;renderStrats();}));
+ const n=STRATEGIES.filter(s=>s.on).length;
+ $("#count").textContent=n+" fork"+(n===1?"":"s")+" selected";
+ $("#warn").textContent=n<2?"Pick at least 2 strategies — a race of one proves nothing.":"";
+ $("#raceBtn").disabled=racing||n<2;
 }
-
-function laneHTML(s, i){
-  return `<div class="lane" id="lane-${s.id}">
-    <div class="lane-top"><span class="lname">${s.name}</span>
-      <span class="mid mono">mch_fork_${String(i+1).padStart(2,"0")} · dsk_copy_${String(i+1).padStart(2,"0")}</span>
-      <span class="status" id="st-${s.id}">forking…</span></div>
-    <div class="bar"><div class="fill" id="fill-${s.id}"></div></div>
-    <div class="lane-meta mono"><span id="pct-${s.id}">0%</span><span id="score-${s.id}">score —</span></div>
-  </div>`;
-}
-
+function laneHTML(s,i){return `<div class="lane" id="lane-${s.id}"><div class="lane-top"><span class="lname">${s.name}</span><span class="mid mono">mch_fork_${String(i+1).padStart(2,"0")} · dsk_copy_${String(i+1).padStart(2,"0")}</span><span class="status" id="st-${s.id}">forking…</span></div><div class="bar"><div class="fill" id="fill-${s.id}"></div></div><div class="lane-meta mono"><span id="pct-${s.id}">0%</span><span id="score-${s.id}">score —</span></div></div>`;}
 function race(){
-  const picked = STRATEGIES.filter(s => s.on);
-  if (picked.length < 2 || racing) return;
-  racing = true; raceNo++;
-  $("#shareBtn").disabled = true;
-  $("#stamp").className = "stamp"; $("#results").innerHTML = "";
-  $("#pointLabel").textContent = "point: pnt_sim_" + String(raceNo).padStart(3,"0") + " (simulated capture)";
-  $("#lanes").innerHTML = picked.map(laneHTML).join("");
-  renderStrats();
-
-  // Simulate each fork: progress with stalls, possible crash, final score.
-  const runners = picked.map((s, i) => {
-    const crash = Math.random() < s.risk;
-    return {s, i, pct: 0, done: false, crash,
-            crashAt: 35 + Math.random() * 55,
-            score: Math.round(s.ceiling * (0.72 + Math.random() * 0.28)),
-            started: performance.now(), finishedAt: null};
-  });
-  runners.forEach((r, i) => setTimeout(() => {
-    const el = document.getElementById("lane-" + r.s.id);
-    if (el) el.classList.add("in");
-    const st = document.getElementById("st-" + r.s.id);
-    if (st) st.textContent = "running";
-  }, reduced() ? 0 : i * 160));
-
-  const tickMs = reduced() ? 30 : 90;
-  const timer = setInterval(() => {
-    let allDone = true;
-    for (const r of runners){
-      if (r.done) continue;
-      allDone = false;
-      const stall = Math.random() < 0.12 ? 0 : 1;
-      r.pct += stall * r.s.speed * (2.2 + Math.random() * 4.2);
-      if (r.crash && r.pct >= r.crashAt){
-        r.pct = Math.min(r.pct, r.crashAt); r.done = true;
-        r.finishedAt = performance.now(); r.exit = 3;
-        const lane = document.getElementById("lane-" + r.s.id);
-        lane.classList.add("failed");
-        document.getElementById("st-" + r.s.id).textContent = "✗ exit 3 — crashed";
-        document.getElementById("score-" + r.s.id).textContent = "score " + r.score + " (void: non-zero exit)";
-      } else if (r.pct >= 100){
-        r.pct = 100; r.done = true; r.exit = 0; r.finishedAt = performance.now();
-        document.getElementById("st-" + r.s.id).textContent = "✓ exit 0";
-        document.getElementById("score-" + r.s.id).textContent = "score " + r.score;
-      }
-      document.getElementById("fill-" + r.s.id).style.width = r.pct.toFixed(1) + "%";
-      document.getElementById("pct-" + r.s.id).textContent = Math.floor(r.pct) + "%";
-    }
-    if (runners.every(r => r.done)){ clearInterval(timer); finish(runners); }
-  }, tickMs);
-}
-
-function finish(runners){
-  racing = false;
-  const ranked = [...runners].sort((a, b) =>
-    (a.exit === 0 ? 0 : 1) - (b.exit === 0 ? 0 : 1) ||
-    b.score - a.score ||
-    (a.finishedAt - a.started) - (b.finishedAt - b.started));
-  const winner = ranked.find(r => r.exit === 0) || null;
-  runners.forEach(r => {
-    const lane = document.getElementById("lane-" + r.s.id);
-    if (winner && r === winner){
-      lane.classList.add("winner");
-      document.getElementById("st-" + r.s.id).textContent = "★ WINNER — kept";
-    } else {
-      lane.classList.add("loser");
-      if (r.exit === 0) document.getElementById("st-" + r.s.id).textContent = "exit 0 — cleanup list";
-    }
-  });
-  const stamp = $("#stamp");
-  if (winner){
-    stamp.innerHTML = "★ WINNER: " + winner.s.name + " · score " + winner.score +
-      "<small>Kept: mch_fork_" + String(winner.i+1).padStart(2,"0") +
-      " · losers → pending_cleanup in race-report.json · SIMULATION result, not live Virtax.</small>";
-  } else {
-    stamp.innerHTML = "NO WINNER — every fork crashed." +
-      "<small>ForkRace keeps nothing and cleans up all forks. SIMULATION result.</small>";
+ const picked=STRATEGIES.filter(s=>s.on); if(picked.length<2||racing)return;
+ racing=true;raceNo++;$("#shareBtn").disabled=true;$("#stamp").className="stamp";$("#results").innerHTML="";
+ $("#pointLabel").textContent="point: pnt_sim_"+String(raceNo).padStart(3,"0")+" (simulated capture)";
+ $("#lanes").innerHTML=picked.map(laneHTML).join("");renderStrats();
+ const runners=picked.map((s,i)=>({s,i,pct:0,done:false,crash:Math.random()<s.risk,crashAt:35+Math.random()*55,score:Math.round(s.ceiling*(0.72+Math.random()*0.28)),started:performance.now(),finishedAt:null}));
+ runners.forEach((r,i)=>setTimeout(()=>{const el=document.getElementById("lane-"+r.s.id);if(el)el.classList.add("in");const st=document.getElementById("st-"+r.s.id);if(st)st.textContent="running";},reduced()?0:i*160));
+ const timer=setInterval(()=>{
+  for(const r of runners){ if(r.done)continue;
+   r.pct+=(Math.random()<0.12?0:1)*r.s.speed*(2.2+Math.random()*4.2);
+   if(r.crash&&r.pct>=r.crashAt){r.pct=Math.min(r.pct,r.crashAt);r.done=true;r.finishedAt=performance.now();r.exit=3;
+    document.getElementById("lane-"+r.s.id).classList.add("failed");
+    document.getElementById("st-"+r.s.id).textContent="exit 3 — crashed";
+    document.getElementById("score-"+r.s.id).textContent="score "+r.score+" (void: non-zero exit)";
+   }else if(r.pct>=100){r.pct=100;r.done=true;r.exit=0;r.finishedAt=performance.now();
+    document.getElementById("st-"+r.s.id).textContent="exit 0";
+    document.getElementById("score-"+r.s.id).textContent="score "+r.score;}
+   document.getElementById("fill-"+r.s.id).style.width=r.pct.toFixed(1)+"%";
+   document.getElementById("pct-"+r.s.id).textContent=Math.floor(r.pct)+"%";
   }
-  stamp.className = "stamp show";
-  $("#results").innerHTML = `<table><thead><tr><th>#</th><th>Strategy</th><th>Exit</th><th>Score</th><th>Time</th><th>Fate</th></tr></thead>
-    <tbody>${ranked.map((r, i) => `<tr><td>${i+1}</td><td><b>${r.s.name}</b></td><td>${r.exit}</td>
-      <td>${r.exit === 0 ? r.score : r.score + " (void)"}</td>
-      <td>${((r.finishedAt - r.started)/1000).toFixed(1)}s</td>
-      <td>${winner && r === winner ? "★ kept" : "cleanup"}</td></tr>`).join("")}</tbody></table>`;
-  lastRace = {ranked, winner, raceNo};
-  $("#shareBtn").disabled = false;
-  renderStrats();
+  if(runners.every(r=>r.done)){clearInterval(timer);finish(runners);}
+ },reduced()?30:90);
 }
-
+function finish(runners){
+ racing=false;
+ const ranked=[...runners].sort((a,b)=>(a.exit===0?0:1)-(b.exit===0?0:1)||b.score-a.score||(a.finishedAt-a.started)-(b.finishedAt-b.started));
+ const winner=ranked.find(r=>r.exit===0)||null;
+ runners.forEach(r=>{const lane=document.getElementById("lane-"+r.s.id);
+  if(winner&&r===winner){lane.classList.add("winner");document.getElementById("st-"+r.s.id).textContent="winner — kept";}
+  else{lane.classList.add("loser");if(r.exit===0)document.getElementById("st-"+r.s.id).textContent="exit 0 — cleanup list";}});
+ const stamp=$("#stamp");
+ stamp.innerHTML=winner?("Winner: "+winner.s.name+" · score "+winner.score+"<small>Kept: mch_fork_"+String(winner.i+1).padStart(2,"0")+" · losers → pending_cleanup in race-report.json · SIMULATION result. The live winner was Balanced, 67.</small>")
+  :"No winner — every fork crashed.<small>ForkRace keeps nothing and cleans up all forks. SIMULATION result.</small>";
+ stamp.className="stamp show";
+ $("#results").innerHTML=`<table><thead><tr><th>#</th><th>Strategy</th><th>Exit</th><th>Score</th><th>Time</th><th>Fate</th></tr></thead><tbody>${ranked.map((r,i)=>`<tr><td>${i+1}</td><td><b>${r.s.name}</b></td><td>${r.exit}</td><td>${r.exit===0?r.score:r.score+" (void)"}</td><td>${((r.finishedAt-r.started)/1000).toFixed(1)}s</td><td>${winner&&r===winner?"kept":"cleanup"}</td></tr>`).join("")}</tbody></table>`;
+ lastRace={ranked,winner,raceNo};$("#shareBtn").disabled=false;renderStrats();
+}
 function shareCard(){
-  if (!lastRace) return;
-  const c = document.createElement("canvas"); c.width = 1200; c.height = 630;
-  const x = c.getContext("2d");
-  x.fillStyle = "#f4f1e6"; x.fillRect(0,0,1200,630);
-  x.fillStyle = "#151712"; x.fillRect(0,0,1200,54);
-  for (let i = 0; i < 1200; i += 54){ x.fillStyle = (i/54)%2 ? "#151712" : "#fff"; x.fillRect(i,0,54,27); x.fillStyle = (i/54)%2 ? "#fff" : "#151712"; x.fillRect(i,27,54,27); }
-  x.fillStyle = "#cf3f2a"; x.font = "800 30px system-ui";
-  x.fillText("SIMULATION — NOT LIVE VIRTAX", 48, 118);
-  x.fillStyle = "#151712"; x.font = "900 84px system-ui";
-  x.fillText("ForkRace", 48, 205);
-  x.font = "700 34px system-ui"; x.fillStyle = "#0e5b3f";
-  x.fillText("One point. " + lastRace.ranked.length + " forks. One winner.", 48, 258);
-  let y = 340;
-  x.font = "700 36px ui-monospace, monospace";
-  lastRace.ranked.forEach((r, i) => {
-    const win = lastRace.winner && r === lastRace.winner;
-    x.fillStyle = win ? "#b97a00" : "#151712";
-    x.fillText((win ? "★ " : "  ") + (i+1) + ". " + r.s.name.padEnd(14) +
-      " exit " + r.exit + "  score " + r.score, 48, y);
-    y += 52;
-  });
-  x.fillStyle = "#5c6055"; x.font = "600 26px system-ui";
-  x.fillText("forkrace.py doctor · plan · demo (shim) · run --yes", 48, 590);
-  const a = document.createElement("a");
-  a.download = "forkrace-simulation-race-" + lastRace.raceNo + ".png";
-  a.href = c.toDataURL("image/png"); a.click();
+ if(!lastRace)return;const c=document.createElement("canvas");c.width=1200;c.height=630;const x=c.getContext("2d");
+ x.fillStyle="#0a0c0e";x.fillRect(0,0,1200,630);x.strokeStyle="#c9a45c";x.lineWidth=2;x.strokeRect(28,28,1144,574);
+ x.fillStyle="#c9a45c";x.font="600 24px system-ui";x.fillText("SIMULATION — LIVE WINNER: BALANCED 67",56,92);
+ x.fillStyle="#f2ead8";x.font="500 76px Georgia, serif";x.fillText("ForkRace",56,180);
+ x.font="italic 32px Georgia, serif";x.fillStyle="#e8cf96";x.fillText("One point. "+lastRace.ranked.length+" forks. One winner kept.",56,232);
+ let y=322;x.font="600 34px ui-monospace, monospace";
+ lastRace.ranked.forEach((r,i)=>{const win=lastRace.winner&&r===lastRace.winner;x.fillStyle=win?"#e8cf96":"#cfd3d1";
+  x.fillText((win?"★ ":"  ")+(i+1)+". "+r.s.name.padEnd(14)+" exit "+r.exit+"  score "+r.score,56,y);y+=50;});
+ x.fillStyle="#9aa3a8";x.font="500 24px system-ui";x.fillText("forkrace.py doctor · plan · demo (shim) · run --yes",56,562);
+ const a=document.createElement("a");a.download="forkrace-simulation-race-"+lastRace.raceNo+".png";a.href=c.toDataURL("image/png");a.click();
 }
-
-/* Doctor checklist */
-const CHECKS = [
-  {id:"kernel", name:"Kernel ≥ 6.17", vm:true, ready:true, detail:"Build VM: 7.0.0 — passes. Virtax workers need 6.17+."},
-  {id:"kvm", name:"/dev/kvm present + writable", vm:false, ready:true, detail:"Build VM: /dev/kvm does not exist (no nested virt). This alone blocks live runs."},
-  {id:"glibc", name:"glibc ≥ 2.34", vm:true, ready:true, detail:"Build VM: glibc 2.39 — passes."},
-  {id:"arch", name:"x86_64 architecture", vm:true, ready:true, detail:"Build VM: x86_64 — passes."},
-  {id:"flags", name:"CPU virt flags (vmx/svm)", vm:false, ready:true, detail:"Build VM: no vmx/svm exposed to the guest."},
-  {id:"ram", name:"RAM ≥ 4 GiB", vm:true, ready:true, detail:"Build VM: ~7.8 GiB — passes."},
-  {id:"disk", name:"Disk free ≥ 10 GiB", vm:true, ready:true, detail:"Each fork copies a disk; headroom matters."},
-];
-let checkState = {};
-function applyPreset(key){
-  CHECKS.forEach(c => checkState[c.id] = c[key]);
-  renderChecks();
-}
+const CHECKS=[
+ {id:"kernel",name:"Kernel ≥ 6.17",vm:true,ready:true,detail:"Build VM: 7.0.0 — passes. Virtax workers need 6.17+."},
+ {id:"kvm",name:"/dev/kvm present + writable",vm:false,ready:true,detail:"Build VM: /dev/kvm does not exist (no nested virt). The live race used a KVM runner."},
+ {id:"glibc",name:"glibc ≥ 2.34",vm:true,ready:true,detail:"Build VM: glibc 2.39 — passes."},
+ {id:"arch",name:"x86_64 architecture",vm:true,ready:true,detail:"Build VM: x86_64 — passes."},
+ {id:"flags",name:"CPU virt flags (vmx/svm)",vm:false,ready:true,detail:"Build VM: no vmx/svm exposed. KVM runner: svm present."},
+ {id:"ram",name:"RAM ≥ 4 GiB",vm:true,ready:true,detail:"Build VM: ~7.8 GiB — passes."},
+ {id:"disk",name:"Disk free ≥ 10 GiB",vm:true,ready:true,detail:"Each fork copies a disk; headroom matters."}];
+let checkState={};
+function applyPreset(k){CHECKS.forEach(c=>checkState[c.id]=c[k]);renderChecks();}
 function renderChecks(){
-  $("#checks").innerHTML = CHECKS.map(c => {
-    const pass = checkState[c.id];
-    return `<button class="check ${pass ? "pass" : "fail"}" data-id="${c.id}" aria-pressed="${pass}">
-      <span class="box">${pass ? "✓" : "✗"}</span>
-      <span><b>${c.name} — ${pass ? "PASS" : "FAIL"}</b><span>${c.detail}</span></span></button>`;
-  }).join("");
-  document.querySelectorAll(".check").forEach(b => b.addEventListener("click", () => {
-    checkState[b.dataset.id] = !checkState[b.dataset.id]; renderChecks();
-  }));
-  const failed = CHECKS.filter(c => !checkState[c.id]);
-  $("#verdict").innerHTML = failed.length
-    ? `Verdict: <span class="bad">NOT-READY</span> — failing: ${failed.map(c => c.name).join(", ")}`
-    : `Verdict: <span class="ok">READY</span> — this host could be a Virtax worker (real vx CLI still required).`;
+ $("#checks").innerHTML=CHECKS.map(c=>{const p=checkState[c.id];return `<button class="check ${p?"pass":"fail"}" data-id="${c.id}" aria-pressed="${p}"><span class="box">${p?"✓":"✗"}</span><span><b>${c.name} — ${p?"PASS":"FAIL"}</b><span>${c.detail}</span></span></button>`;}).join("");
+ document.querySelectorAll(".check").forEach(b=>b.addEventListener("click",()=>{checkState[b.dataset.id]=!checkState[b.dataset.id];renderChecks();}));
+ const f=CHECKS.filter(c=>!checkState[c.id]);
+ $("#verdict").innerHTML=f.length?`Verdict: <span class="bad">NOT-READY</span> — failing: ${f.map(c=>c.name).join(", ")}`:`Verdict: <span class="ok">READY</span> — this host could be a Virtax worker (real vx CLI still required).`;
 }
-
-$("#raceBtn").addEventListener("click", race);
-$("#resetBtn").addEventListener("click", () => {
-  if (racing) return;
-  $("#lanes").innerHTML = '<p class="sub" style="margin:0">Pick strategies and hit RACE.</p>';
-  $("#stamp").className = "stamp"; $("#results").innerHTML = "";
-  $("#pointLabel").textContent = "point: not captured yet";
-  $("#shareBtn").disabled = true; lastRace = null;
-});
-$("#shareBtn").addEventListener("click", shareCard);
-$("#motionToggle").addEventListener("change", e =>
-  document.body.classList.toggle("reduced", e.target.checked));
-$("#presetVm").addEventListener("click", () => applyPreset("vm"));
-$("#presetReady").addEventListener("click", () => applyPreset("ready"));
-renderStrats();
-applyPreset("vm");
-</script>
-</body>
-</html>
+$("#raceBtn").addEventListener("click",race);
+$("#resetBtn").addEventListener("click",()=>{if(racing)return;$("#lanes").innerHTML='<p class="sub" style="margin:0">Pick strategies and hit Race.</p>';$("#stamp").className="stamp";$("#results").innerHTML="";$("#pointLabel").textContent="point: not captured yet";$("#shareBtn").disabled=true;lastRace=null;});
+$("#shareBtn").addEventListener("click",shareCard);
+$("#motionToggle").addEventListener("change",e=>document.body.classList.toggle("reduced",e.target.checked));
+$("#presetVm").addEventListener("click",()=>applyPreset("vm"));
+$("#presetReady").addEventListener("click",()=>applyPreset("ready"));
+renderStrats();applyPreset("vm");
+</script></body></html>

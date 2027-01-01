@@ -4,9 +4,9 @@ Date: 26 Dec 2026 · Author: Agung Premana (Lyso), GitHub @agungvg
 Build host: Linux VM, kernel `7.0.0-58-generic`, x86_64, glibc 2.39,
 **no `/dev/kvm`**, no `vx` binary on PATH.
 
-> Nothing in this report is a live Virtax result. The CLI demo is a labelled
-> **SHIM** run, the web demo is a labelled **SIMULATION**, and the doctor
-> output below is a real measurement of the build host.
+> Sections 1–7 are the original build-host evidence (SHIM / SIMULATION /
+> real doctor measurement). Section 8 is the **LIVE** Virtax race proven
+> 30 Dec 2026 on a KVM runner. Labels are never blurred.
 
 ## 1. Doctor — real host checks
 
@@ -102,17 +102,36 @@ overflow).
 
 ## 6. Assets & video
 
-- `assets/logo.png` — 1024×1024 glossy gold-coin emblem (fork → 3 lanes,
-  winner star, checkered arc), PIL-generated, viewed.
+- `assets/logo.png` — 1024×1024 graphite disc, champagne timing ring,
+  fork → 3 lanes, gold winner node (premium redesign 1 Jan 2027), viewed.
 - `assets/thumbnail.png` — 1280×720, viewed, text-overflow fixed.
-- `demo.mp4` — 52s, 1280×720, PIL frames + ffmpeg; scenes labelled
-  SIMULATION/SHIM; duration verified with ffprobe; frame extracted and viewed.
+- `demo.mp4` — 48s, 1920×1080, live-proof scenes (timing tower, point ID,
+  exit-3 void); duration verified with ffprobe; frame extracted and viewed.
 
 ## 7. What is NOT proven (UNCHECKED)
 
 | Item | Why | What's needed |
 |---|---|---|
-| Live Virtax race | Build VM has no `/dev/kvm`, no `vx` binary | READY host (bare-metal/nested-virt, kernel ≥ 6.17, glibc ≥ 2.34) + real `vx`, then `./forkrace.py run --strategies s.json --yes` |
+| Live Virtax race | ~~Build VM has no `/dev/kvm`~~ — superseded by §8 | **PROVEN 30 Dec 2026** on GitHub KVM runner, run 52760498655 |
 | Real `vx` stdout format | Only documented command shapes were provided | ID parsing is prefix-based and tolerant of extra text, but confirm against real output on first live run |
 | Loser deletion on live Virtax | No delete command in the documented set | Operator removal via `pending_cleanup` IDs, or supply `--cleanup-cmd` once the real delete shape is known |
 | Parallel exec | Engine execs forks sequentially | Strategies are independent; parallelizing exec is a safe future optimization once live timings are known |
+
+## 8. LIVE Virtax race — PROVEN 2026-12-30 (GitHub Actions, free)
+
+Route: GitHub-hosted `ubuntu-26.04` runner exposes `/dev/kvm` (svm flag,
+kernel 7.0.0-1024-azure, 15.6 GiB RAM, 85.9 GiB free). Workflow
+`.github/workflows/live-kvm.yml` + `scripts/live-race.sh`: chmod /dev/kvm,
+doctor READY, install vx + virtax-install (official installers), single-node
+cluster over SSH-to-self, busybox base machine, ForkRace live race.
+
+Green run: https://github.com/agungvg/forkrace-virtax/actions/runs/52760498655
+- Virtax 0.1.27 up: ctl-0 / worker-0 / ingress-0 alive
+- base mch_f8129cdfb82d914737bf, point pnt_b968360d628222da9fbf, point disk dsk_bbf36ca194e130dc9db6
+- cautious mch_a9c965cf787289c4f204 exit 0 score 41 (2.024s)
+- balanced mch_7e829814b9cfc44ed3a5 exit 0 score 67 (1.026s) WINNER
+- aggressive mch_a6ae3ef1e347f18459df exit 3 score 99 correctly loses
+- artifact forkrace-live-proof: doctor/nodes/race logs + race-report.live.json
+
+Bugs found+fixed by live runs: fork must copy the POINT's disk (not base
+disk); fork exec needs transport retry (instant exit 125 until ready).

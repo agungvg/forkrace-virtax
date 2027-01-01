@@ -1,7 +1,8 @@
 # ForkRace — submission draft (Virtax hackathon)
 
-> Draft for the parent/operator to publish and submit. Nothing here has been
-> published or submitted yet.
+> STATUS 26 Dec 2026 (parent context): SUBMITTED + Discord post published.
+> Do not resubmit/repost. Demo is labelled SIMULATION; `doctor` NOT-READY
+> (no KVM) is disclosed honestly — no live Virtax run claimed.
 >
 > - Deadline: **2 Jan 2027, 23:59 CET**
 > - Prizes: **$10,000 / $3,000 / $2,000**
@@ -47,8 +48,7 @@ same code on a READY host with a real `vx` binary.
 
 - Public repo: https://github.com/agungvg/forkrace-virtax
 - Live demo (simulation): https://agungvg.github.io/forkrace-virtax/
-- Demo video (≤ 3 min): _TBD — upload `demo.mp4` (52s) or narrated cut per
-  `DEMO-SCRIPT.md`, then paste URL_
+- Demo video (≤ 3 min): `demo.mp4` in repo (52s, SIMULATION/SHIM labelled)
 - Web simulation: `web/index.html` in repo (host anywhere static, optional)
 
 ## What to check before submitting

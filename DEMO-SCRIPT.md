@@ -1,8 +1,9 @@
 # ForkRace — demo script (≤ 3 minutes)
 
-Target: ~2:30 spoken. The bundled `demo.mp4` is a 52s silent cut of the same
-story; this script is for a narrated recording. Every scene keeps its honest
-label on screen: web = SIMULATION, CLI demo = SHIM, doctor = real host.
+Target: ~2:30 spoken. The bundled `demo.mp4` is a 48s live-proof cut
+(timing tower, point ID, exit-3 void); this script is for a longer narrated
+recording. Labels stay honest: web = SIMULATION, CLI demo = SHIM,
+30 Dec race = LIVE.
 
 ## 0:00–0:20 — Hook (thumbnail / logo on screen)
 

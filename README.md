@@ -1,4 +1,4 @@
-# ForkRace 🏁
+# ForkRace
 
 ![ForkRace logo](assets/logo.png)
 
@@ -9,13 +9,16 @@ different strategy on each, score them, **keep the winner**, clean up the
 losers. Same starting state every time — so the result actually means
 something.
 
-> **Honest labels, up front.** The web demo is a **SIMULATION**. The CLI
-> `demo` runs against a bundled fake-vx **SHIM**. Neither is a live Virtax
-> result, and both say so on every screen, log line and report. Live runs
-> need a READY host (KVM + kernel ≥ 6.17 + glibc ≥ 2.34) and a real `vx`
-> binary — the build VM for this project has kernel 7.0 but no `/dev/kvm`,
-> so `doctor` correctly reports **NOT-READY** there and no live cluster was
-> faked. See [POC-REPORT.md](POC-REPORT.md) for the measured evidence.
+> **Live race proven 30 Dec 2026.** Single-node Virtax 0.1.27 on a
+> GitHub-hosted KVM runner: point `pnt_b968360d628222da9fbf` forked 3 ways,
+> balanced 67 (exit 0) kept, aggressive 99 (exit 3) correctly loses.
+> Run + artifact: https://github.com/agungvg/forkrace-virtax/actions/runs/52760498655
+>
+> **Honest labels, up front.** The web race is a **SIMULATION** and the CLI
+> `demo` is a labelled fake-vx **SHIM** — neither is presented as live.
+> The build VM has kernel 7.0 but no `/dev/kvm`, so `doctor` correctly
+> reports **NOT-READY** there; the live race ran on a READY host instead.
+> See [POC-REPORT.md](POC-REPORT.md) for the measured evidence.
 
 ![ForkRace thumbnail](assets/thumbnail.png)
 
@@ -138,8 +141,8 @@ Reduced-motion is respected and toggleable.
 | Doctor tells the truth | On build VM: kernel 7.0 PASS, glibc 2.39 PASS, `/dev/kvm` FAIL, vmx/svm FAIL → **NOT-READY** with remediation | ✅ real host |
 | Plan prints exact commands | `./forkrace.py plan --strategies examples/strategies.example.json` (14 steps) | ✅ dry-run |
 | Web demo playable | `web/index.html`, screenshots in `assets/`, JS syntax-checked, share-card PNG download | ✅ SIMULATION |
-| Demo video | `demo.mp4`, 52s, scenes labelled SIMULATION/SHIM | ✅ |
-| Live Virtax race | **Not run.** Build VM has no `/dev/kvm` and no `vx` binary. Needs a READY host. | ⏳ UNCHECKED |
+| Demo video | `demo.mp4`, 48s 1920×1080, live-proof scenes (timing tower, point ID, exit-3 void) | ✅ LIVE |
+| Live Virtax race | **PROVEN 2026-12-30** on a GitHub-hosted Ubuntu 26.04 runner (kernel 7.0, /dev/kvm, svm): single-node Virtax 0.1.27 cluster up, busybox base machine, point `pnt_b968360d628222da9fbf`, 3 forks exec'd live — cautious 41 exit 0, balanced 67 exit 0 (WINNER), aggressive 99 exit 3 correctly loses. Run: https://github.com/agungvg/forkrace-virtax/actions/runs/52760498655 (artifact `forkrace-live-proof` = logs + race-report.live.json). Reproduce: `.github/workflows/live-kvm.yml` + `scripts/live-race.sh`. Web demo remains labelled SIMULATION, CLI demo SHIM. | ✅ LIVE |
 
 Full commands and outputs: [POC-REPORT.md](POC-REPORT.md).
 
@@ -167,7 +170,7 @@ web/index.html               playable SIMULATION (single file)
 assets/                      logo, thumbnail, previews (PNG)
 tools/make_assets.py         regenerate logo/thumbnail (PIL)
 tools/make_video.py          regenerate demo.mp4 (PIL + ffmpeg)
-demo.mp4                     52s demo video (labelled scenes)
+demo.mp4                     48s demo video (live-proof scenes)
 PITCH.md · POC-REPORT.md · DEMO-SCRIPT.md · SUBMISSION-DRAFT.md
 ```
 

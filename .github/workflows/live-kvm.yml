@@ -1,0 +1,38 @@
+name: ForkRace live KVM proof
+on:
+  workflow_dispatch:
+  push:
+    paths: ["scripts/live-race.sh", ".github/workflows/live-kvm.yml", "forkrace.py"]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -v
+      - run: ./forkrace.py demo
+  live:
+    # GitHub-hosted Ubuntu 26.04 runners expose /dev/kvm and a >=6.17 kernel;
+    # a Virtax single-node cluster has been brought up on one (boxd-sh/virtax#2175).
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host facts
+        run: |
+          uname -a; cat /etc/os-release; ls -l /dev/kvm || true
+          grep -m1 -o 'vmx\|svm' /proc/cpuinfo || echo "no virt flag"
+          df -h .; free -h; nproc
+      - name: Live single-node Virtax race
+        run: bash scripts/live-race.sh
+      - name: Upload live proof (logs + race report, no cluster keys)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forkrace-live-proof
+          path: |
+            live-proof/live.log
+            live-proof/doctor.txt
+            live-proof/nodes.txt
+            live-proof/race.txt
+            live-proof/race-report.live.json
+          if-no-files-found: warn
